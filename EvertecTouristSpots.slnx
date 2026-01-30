@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="EvertecTouristSpots/EvertecTouristSpots.Client/EvertecTouristSpots.Client.csproj" />
+  <Project Path="EvertecTouristSpots/EvertecTouristSpots/EvertecTouristSpots.csproj" />
+</Solution>
