@@ -1,0 +1,16 @@
+@TouristSpots.HostAddress = https://localhost:7156
+
+GET {{TouristSpots.HostAddress}}/api/tourist-spots
+Accept: application/json
+
+###
+POST {{TouristSpots.HostAddress}}/api/tourist-spots
+Content-Type: application/json
+
+{
+  "name": "Catedral da Sé",
+  "description": "Catedral no centro de São Paulo.",
+  "location": "São Paulo, Brasil",
+  "city" : "São Paulo",
+  "state" : "SP"
+}

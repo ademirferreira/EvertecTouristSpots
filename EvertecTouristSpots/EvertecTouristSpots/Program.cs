@@ -1,14 +1,15 @@
 using EvertecTouristSpots.Components;
 using EvertecTouristSpots.Data;
+using EvertecTouristSpots.Shared.Mappings;
+using EvertecTouristSpots.Shared.Request;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
+using System.ComponentModel.DataAnnotations;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add MudBlazor services
 builder.Services.AddMudServices();
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents();
@@ -18,7 +19,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
@@ -26,7 +26,6 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -46,5 +45,36 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(EvertecTouristSpots.Client._Imports).Assembly);
+
+
+app.MapGet("/api/tourist-spots", async (AppDbContext context) =>
+{
+    var touristSpots = await context.TouristSpots
+        .OrderByDescending(x => x.CreatedAt).ToListAsync();
+
+    var touristSpotsResponse = touristSpots.Select(x => x.ToResponse()).ToList();
+
+    return Results.Ok(touristSpotsResponse);
+});
+
+app.MapPost("/api/tourist-spots", async (CreateTouristSpotRequest request, AppDbContext context) =>
+{
+    var validationResults = new List<ValidationResult>();
+    var validationContext = new ValidationContext(request);
+
+    if (!Validator.TryValidateObject(request, validationContext, validationResults, true))
+    {
+        return Results.BadRequest(validationResults.Select(v => v.ErrorMessage));
+    }
+
+    var touristSpot = request.ToEntity();
+
+    context.TouristSpots.Add(touristSpot);
+    await context.SaveChangesAsync();
+
+    var touristSpotResponse = touristSpot.ToResponse();
+
+    return Results.Created($"/api/tourist-spots/{touristSpot.Id}", touristSpotResponse);
+});
 
 app.Run();
