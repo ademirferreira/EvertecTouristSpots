@@ -1,59 +1,131 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+@inject HttpClient Http
+@inject IDialogService DialogService
 
-<MudText Typo="Typo.h3" GutterBottom="true">Hello, world!</MudText>
-<MudText Class="mb-8">Welcome to your new app, powered by MudBlazor and the .NET 9 Template!</MudText>
+<PageTitle>Tourist Spots</PageTitle>
 
-<MudAlert Severity="Severity.Normal" ContentAlignment="HorizontalAlignment.Start">
-    You can find documentation and examples on our website here:
-    <MudLink Href="https://mudblazor.com" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        <b>www.mudblazor.com</b>
-    </MudLink>
-</MudAlert>
+<MudGrid Class="mb-4" AlignItems="AlignItems.Center">
+    <MudItem xs="12" sm="6">
+        <MudText Typo="Typo.h4">Pontos Turísticos</MudText>
+    </MudItem>
+    <MudItem xs="12" sm="6" Class="d-flex justify-end">
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenAddModal">
+            Adicionar Novo
+        </MudButton>
+    </MudItem>
+</MudGrid>
 
-<br />
-<MudText Typo="Typo.h5" GutterBottom="true">Interactivity in this Template</MudText>
-<br />
-<MudText Typo="Typo.body2">
-    When you opt for the "Global" Interactivity Location, <br />
-    the render modes are defined in App.razor and consequently apply to all child components.<br />
-    In this case, providers are globally set in the MainLayout.<br />
-    <br />
-    On the other hand, if you choose the "Per page/component" Interactivity Location,<br />
-    it is necessary to include the <br />
-    <br />
-    &lt;MudPopoverProvider /&gt; <br />
-    &lt;MudDialogProvider /&gt; <br />
-    &lt;MudSnackbarProvider /&gt; <br />
-    <br />
-    components on every interactive page.<br />
-    <br />
-    If a render mode is not specified for a page, it defaults to Server-Side Rendering (SSR),<br />
-    similar to this page. While MudBlazor allows pages to be rendered in SSR,<br />
-    please note that interactive features, such as buttons and dropdown menus, will not be functional.
-</MudText>
+<MudTextField @bind-Value="searchString"
+              Placeholder="Pesquisar por nome, descrição ou localização..."
+              Adornment="Adornment.Start"
+              AdornmentIcon="@Icons.Material.Filled.Search"
+              IconSize="Size.Medium"
+              Class="mt-0 mb-5"
+              Immediate="true"
+              TextChanged="OnSearch" />
 
-<br />
-<MudText Typo="Typo.h5" GutterBottom="true">What's New in Blazor with the Release of .NET 9</MudText>
-<br />
+@if (touristSpots is null)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+}
+else if (touristSpots.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Nenhum spot turístico encontrado.</MudAlert>
+}
+else
+{
+    <MudGrid GutterSize="3">
+        @foreach (var spot in touristSpots)
+        {
+            <MudItem xs="12" sm="6" md="4" lg="3">
+                <MudCard Style="height:100%; display:flex; flex-direction:column;">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6">@spot.Name</MudText>
+                        <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.LocationCity" Size="Size.Small" /> @spot.City, @spot.State
+                        </MudText>
+                        <MudText Class="mb-2">@spot.Description</MudText>
 
-<MudText Typo="Typo.h6" GutterBottom="true">Prerendering</MudText>
-<MudText Typo="Typo.body2" GutterBottom="true">
-    If you're exploring the features of .NET 9 Blazor,<br /> you might be pleasantly surprised to learn that each page is prerendered on the server,<br /> regardless of the selected render mode.<br /><br />
-    This means that you'll need to inject all necessary services on the server,<br /> even when opting for the wasm (WebAssembly) render mode.<br /><br />
-    This prerendering functionality is crucial to ensuring that WebAssembly mode feels fast and responsive,<br /> especially when it comes to initial page load times.<br /><br />
-    For more information on how to detect prerendering and leverage the RenderContext, you can refer to the following link:
-    <MudLink Href="https://github.com/dotnet/aspnetcore/issues/51468#issuecomment-1783568121" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        More details
-    </MudLink>
-</MudText>
+                        <MudDivider Class="my-2" />
 
-<br />
-<MudText Typo="Typo.h6" GutterBottom="true">InteractiveAuto</MudText>
-<MudText Typo="Typo.body2">
-    A discussion on how to achieve this can be found here:
-    <MudLink Href="https://github.com/dotnet/aspnetcore/issues/51468#issue-1950424116" Target="_blank" Typo="Typo.body2" Color="Color.Primary">
-        More details
-    </MudLink>
-</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Info">
+                            <MudIcon Icon="@Icons.Material.Filled.PinDrop" Size="Size.Small" /> @spot.Location
+                        </MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    private List<TouristSpotResponse> _allSpots = new();
+
+    private List<TouristSpotResponse>? touristSpots;
+
+    private string searchString = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTouristSpots();
+    }
+
+    private async Task LoadTouristSpots()
+    {
+        var result = await Http.GetFromJsonAsync<List<TouristSpotResponse>>("api/tourist-spots");
+        if (result is not null)
+        {
+            _allSpots = result;
+            touristSpots = _allSpots;
+        }
+    }
+
+    private void OnSearch(string text)
+    {
+        searchString = text;
+
+        if (string.IsNullOrWhiteSpace(searchString))
+        {
+            touristSpots = _allSpots;
+        }
+        else
+        {
+            touristSpots = _allSpots.Where(x =>
+                (x.Name != null && x.Name.Contains(searchString, StringComparison.OrdinalIgnoreCase)) ||
+                (x.Description != null && x.Description.Contains(searchString, StringComparison.OrdinalIgnoreCase)) ||
+                (x.Location != null && x.Location.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            ).ToList();
+        }
+    }
+
+    private async Task OpenAddModal()
+    {
+        var parameters = new DialogParameters
+        {
+            ["OnAdd"] = EventCallback.Factory.Create<CreateTouristSpotRequest>(this, AddPoint)
+        };
+
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<AddTouristSpot>("Adicionar Ponto Turístico", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data != null)
+        {
+            await LoadTouristSpots();
+            OnSearch(searchString);
+        }
+    }
+
+    private async Task AddPoint(CreateTouristSpotRequest newPoint)
+    {
+        var response = await Http.PostAsJsonAsync("api/tourist-spots", newPoint);
+        if (response.IsSuccessStatusCode)
+        {
+            await LoadTouristSpots();
+        }
+    }
+}

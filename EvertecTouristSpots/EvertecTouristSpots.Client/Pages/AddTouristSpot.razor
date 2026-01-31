@@ -1,0 +1,103 @@
+﻿
+
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="form" @bind-IsValid="@isValid">
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="newPoint.Name" 
+                                  Label="Nome do Local" ShrinkLabel
+                                  Variant="Variant.Outlined" 
+                                  Adornment="Adornment.End"
+                                  AdornmentIcon="@Icons.Material.Filled.Badge"
+                                  Required="true" 
+                                  RequiredError="O nome é obrigatório." />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="newPoint.Description" 
+                                  Label="Descrição" ShrinkLabel
+                                  Variant="Variant.Outlined" 
+                                  Lines="3"
+                                  Required="true" 
+                                  RequiredError="A descrição é obrigatória." />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="newPoint.Location" 
+                                  Label="Endereço / Localização" ShrinkLabel
+                                  Variant="Variant.Outlined" 
+                                  Adornment="Adornment.End"
+                                  AdornmentIcon="@Icons.Material.Filled.PinDrop"
+                                  Required="true" 
+                                  RequiredError="A localização é obrigatória." />
+                </MudItem>
+
+                <MudItem xs="8">
+                    <MudTextField @bind-Value="newPoint.City" 
+                                  Label="Cidade" ShrinkLabel
+                                  Variant="Variant.Outlined" 
+                                  Required="true" 
+                                  RequiredError="A cidade é obrigatória." />
+                </MudItem>
+                <MudItem xs="4">
+                    <MudSelect T="string"
+                               Label="UF" ShrinkLabel
+                               @bind-Value="newPoint.State"
+                               Variant="Variant.Outlined"
+                               AnchorOrigin="Origin.BottomCenter"
+                               Required="true"
+                               RequiredError="Selecione o estado.">
+                        @foreach (var uf in ufs)
+                        {
+                            <MudSelectItem Value="@uf">@uf</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text" Color="Color.Default">Cancelar</MudButton>
+        <MudButton OnClick="AddPoint" Disabled="@(!isValid)" Variant="Variant.Filled" Color="Color.Primary">Salvar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    
+    [Parameter] public EventCallback<CreateTouristSpotRequest> OnAdd { get; set; }
+
+    private MudForm? form;
+    private bool isValid = false; 
+    private CreateTouristSpotRequest newPoint = new();
+
+    private string[] ufs = new[]
+    {
+        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
+        "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+    };
+
+    private async Task AddPoint()
+    {
+        await form!.Validate();
+        
+        if (isValid)
+        {
+            if (OnAdd.HasDelegate)
+            {
+                await OnAdd.InvokeAsync(newPoint);
+            }
+            
+            MudDialog.Close(DialogResult.Ok(newPoint));
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}
+
